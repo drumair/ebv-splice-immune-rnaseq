@@ -1,0 +1,63 @@
+#!/bin/bash
+#PBS -N ebv_idx_v2
+#PBS -q workq
+#PBS -l select=1:ncpus=24:mem=64gb
+#PBS -j oe
+#PBS -o /home/umair/ebv/logs/step1_index_v2.log
+
+set -euo pipefail
+export PATH=/usr/local/bin:/home/apps/jan19/sratoolkit.2.10.9-centos_linux64/bin:/opt/apps/anaconda/bin:$HOME/.local/bin:$PATH
+
+cd /home/umair/ebv
+mkdir -p logs tools
+
+echo "=== [Step 1A] Building Combined GENCODE v50 + Curated EBV Spliceosome GTF ==="
+date
+
+EBV_HDR=$(grep "^>NC_007605" ref/host_virus.fa | head -n 1 | sed 's/^>//' | awk '{print $1}')
+echo "Detected EBV contig header in host_virus.fa: ${EBV_HDR}"
+if [ -z "${EBV_HDR}" ]; then
+    echo "ERROR: NC_007605 not found in ref/host_virus.fa"
+    exit 1
+fi
+
+sed "s/^NC_007605\.1/${EBV_HDR}/" hpc_phase2/NC_007605_curated_spliceosome.gtf > ref/ebv_curated_matched.gtf
+cat ref/gencode.v50.primary_assembly.annotation.gtf ref/ebv_curated_matched.gtf > ref/gencode_v50_plus_ebv_curated.gtf
+echo "Combined GTF line count: $(wc -l < ref/gencode_v50_plus_ebv_curated.gtf)"
+
+if [ ! -f ref/idx_host_ebv_v2/SA ]; then
+    echo "=== [Step 1B] Generating STAR v2 Index (ref/idx_host_ebv_v2) on 24 threads ==="
+    rm -rf ref/idx_host_ebv_v2
+    mkdir -p ref/idx_host_ebv_v2
+    STAR --runThreadN 24 \
+         --runMode genomeGenerate \
+         --genomeDir ref/idx_host_ebv_v2 \
+         --genomeFastaFiles ref/host_virus.fa \
+         --sjdbGTFfile ref/gencode_v50_plus_ebv_curated.gtf \
+         --sjdbOverhang 149
+    echo "STAR index ref/idx_host_ebv_v2 completed successfully."
+else
+    echo "ref/idx_host_ebv_v2/SA already exists; skipping STAR genomeGenerate."
+fi
+
+echo "=== [Step 1C] Optional TRUST4 BCR/TCR Assembler Setup ==="
+if [ ! -x tools/TRUST4/run-trust4 ]; then
+    cd /home/umair/ebv/tools
+    rm -rf TRUST4
+    if git clone --depth 1 https://github.com/liulab-dfci/TRUST4.git 2>/dev/null; then
+        cd TRUST4
+        if make -j 8 2>/dev/null; then
+            echo "TRUST4 compiled successfully at /home/umair/ebv/tools/TRUST4/run-trust4"
+        else
+            echo "WARNING: TRUST4 compilation skipped (older g++ toolchain); alignment pipeline unaffected."
+        fi
+    else
+        echo "WARNING: git clone TRUST4 skipped; alignment pipeline unaffected."
+    fi
+    cd /home/umair/ebv
+else
+    echo "TRUST4 already available at tools/TRUST4/run-trust4"
+fi
+
+echo "=== STEP 1 COMPLETE ==="
+date

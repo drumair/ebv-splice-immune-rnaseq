@@ -1,0 +1,24 @@
+#!/bin/bash
+#PBS -N ebv_p3_expand
+#PBS -q workq
+#PBS -l select=1:ncpus=8:mem=40gb
+#PBS -J 1-150
+#PBS -j oe
+#PBS -o /home/umair/ebv/logs/
+
+set -euo pipefail
+cd /home/umair/ebv
+
+LINE=$(awk -v idx="${PBS_ARRAY_INDEX}" 'NR == idx + 1 {print; exit}' hpc_phase2/phase3_expansion_150.tsv)
+if [ -z "${LINE}" ]; then
+    echo "No line at index ${PBS_ARRAY_INDEX}"
+    exit 0
+fi
+
+GSE=$(echo "${LINE}" | cut -f1)
+GSM=$(echo "${LINE}" | cut -f2)
+RUNS=$(echo "${LINE}" | cut -f3)
+LAYOUT=$(echo "${LINE}" | cut -f5)
+CAP=$(echo "${LINE}" | cut -f6)
+
+THREADS=8 bash hpc_phase2/run_sample_v2.sh "${GSE}" "${GSM}" "${RUNS}" "${LAYOUT}" "${CAP}"

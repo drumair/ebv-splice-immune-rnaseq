@@ -1,0 +1,35 @@
+#!/bin/bash
+#PBS -N ebv_p4_bench
+#PBS -q workq
+#PBS -l select=1:ncpus=24:mem=80gb
+#PBS -j oe
+#PBS -o /home/umair/ebv/logs/phase4_benchmark.log
+
+set -euo pipefail
+export PATH=/usr/local/bin:/home/apps/jan19/sratoolkit.2.10.9-centos_linux64/bin:/opt/apps/anaconda/bin:/opt/apps/bwa-0.7.17:$HOME/.local/bin:$PATH
+
+cd /home/umair/ebv
+mkdir -p phase4_results logs
+
+echo "=== PHASE 4 BENCHMARK & AUTHENTICATION SUITE START ==="
+date
+
+echo ">>> [1/5] Module 1: Complete STAR QC (incl. GSE133028), Uniform Tier-1, Strand/EIR/EBER, BJAB & GSE94897 Bleed"
+python hpc_phase4_benchmark/01_deep_authentication_and_qc.py
+
+echo ">>> [2/5] Module 2: 7-Strain EBV Genotyping (B95-8, Raji, Akata, Mutu, AG876 Type 2, GD1, NC_007605.1)"
+python hpc_phase4_benchmark/02_multistrain_snv_phylo.py
+
+echo ">>> [3/5] Module 3: Empirical Vector Backbone Test for GSE118254 HCMV Reads"
+bash hpc_phase4_benchmark/03_hcmv_vector_backbone_test.sh
+
+echo ">>> [4/5] Module 4: In Silico Spike-In Titration & 4-Way GTF/RefSeq/NoGTF/BWA-MEM Benchmark"
+THREADS=24 bash hpc_phase4_benchmark/04_insilico_spikein_benchmark.sh
+
+echo ">>> [5/5] Module 5: Donor-Level NB Offset GLMs, Depth-Adjusted Permutation, BH-FDR & 1,000 Random-Gene-Set Host Controls"
+python hpc_phase4_benchmark/05_rigorous_stats_and_host_nulls.py
+
+tar -czf phase4_results.tar.gz phase4_results/
+echo "=== PHASE 4 COMPLETE! Download /home/umair/ebv/phase4_results.tar.gz via MobaXterm ==="
+ls -lh phase4_results.tar.gz
+date

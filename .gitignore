@@ -1,0 +1,18 @@
+# Raw sequencing, BAMs, and STAR genome indexes
+*.fastq
+*.fastq.gz
+*.fq
+*.fq.gz
+*.bam
+*.bam.bai
+*.sam
+*.sra
+*.tar.gz
+ref/
+tmp_*/
+fq_*/
+star_*/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

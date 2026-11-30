@@ -1,0 +1,30 @@
+=== PHASE 4 RIGOROUS STATISTICAL & HOST NULL CALIBRATION ===
+Primary clinical libraries total: 496 | Passing QC (uniq_map>=50%): 423 | Failed QC (<50%): 73
+
+[1] Negative Lineages (QC-passing Naive B, CD4+ T, CD14+ Monocytes):
+    n=107 libs (2.19B uniq mapped reads) | Tier1+=0 | Any>=1=0 | One-sided 95% upper bound=2.76%
+
+[2] Depth-Adjusted Paired Compartment Tropism (QC-passing paired donors, N=57):
+    BART exonic rate: Ag>Naive=11 vs 0 | exact sign p=9.766e-04 | 10k paired perm p=0.0014
+    Total EBV rate  : Ag>Naive=15 vs 0 | exact sign p=6.104e-05 | 10k paired perm p=0.0002
+
+[3] Donor-Level Negative Binomial GLM with log(uniq_mapped_reads) Offset (4 SLE/HC Cohorts, N=43 donors):
+    All_44_Donors         : Tier1+ SLE=4/24 vs HC=1/19 (Fisher p=0.3626) | NB IRR=1.78 (95% CI 0.03-120.60), p=0.7880, alpha=10.82
+    Excl_SLE2_Sensitivity : Tier1+ SLE=3/23 vs HC=1/19 (Fisher p=0.6135) | NB IRR=1.55 (95% CI 0.05-49.26), p=0.8047, alpha=11.07
+
+[4] GSE344578 RRMS PreRelapse vs Remission Host Null Calibration (1,000 Matched Random Sets + Subset Covariates):
+    Mod_LMP1_NFkB_Survival     (n=19 pairs): raw delta=+0.393 (Wilcoxon p=0.00004) | subset-adj delta=+0.154 (OLS p=0.1336) | 1k matched-random-set null mean=-0.003, empirical p=0.0010
+    Mod_EBNA2_APC_Younis2025   (n=19 pairs): raw delta=+0.108 (Wilcoxon p=0.01597) | subset-adj delta=+0.043 (OLS p=0.5399) | 1k matched-random-set null mean=-0.006, empirical p=0.0250
+
+[5] Benjamini-Hochberg FDR Multiplicity Correction Table:
+    Paired_Tropism_BART_Sign                  : raw_p=9.766e-04 | BH_FDR_q=3.663e-03
+    Paired_Tropism_TotalEBV_Sign              : raw_p=6.104e-05 | BH_FDR_q=6.714e-04
+    Paired_Tropism_BART_DepthPerm             : raw_p=1.400e-03 | BH_FDR_q=3.850e-03
+    SLE_vs_HC_NB_All_44_Donors                : raw_p=7.880e-01 | BH_FDR_q=8.047e-01
+    SLE_vs_HC_Fisher_All_44_Donors            : raw_p=3.626e-01 | BH_FDR_q=5.698e-01
+    SLE_vs_HC_NB_Excl_SLE2_Sensitivity        : raw_p=8.047e-01 | BH_FDR_q=8.047e-01
+    SLE_vs_HC_Fisher_Excl_SLE2_Sensitivity    : raw_p=6.135e-01 | BH_FDR_q=7.498e-01
+    MS_PreRelapse_Mod_LMP1_NFkB_Survival_SubsetAdj: raw_p=1.336e-01 | BH_FDR_q=2.450e-01
+    MS_PreRelapse_Mod_LMP1_NFkB_Survival_RandSetNull: raw_p=9.990e-04 | BH_FDR_q=3.663e-03
+    MS_PreRelapse_Mod_EBNA2_APC_Younis2025_SubsetAdj: raw_p=5.399e-01 | BH_FDR_q=7.424e-01
+    MS_PreRelapse_Mod_EBNA2_APC_Younis2025_RandSetNull: raw_p=2.498e-02 | BH_FDR_q=5.495e-02
