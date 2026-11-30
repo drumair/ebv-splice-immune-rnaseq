@@ -1,0 +1,17 @@
+name: ebv-splice-immune-rnaseq
+channels:
+  - conda-forge
+  - bioconda
+  - defaults
+dependencies:
+  - python=3.10
+  - star=2.7.9a
+  - fastp=0.23.4
+  - samtools=1.17
+  - bwa=0.7.17
+  - snakemake-minimal>=7.32
+  - pandas>=2.0
+  - numpy>=1.24
+  - scipy>=1.10
+  - matplotlib>=3.7
+  - openpyxl>=3.1

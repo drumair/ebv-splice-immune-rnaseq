@@ -53,5 +53,19 @@ See [`docs/REVISION_NOTES.md`](docs/REVISION_NOTES.md). New/changed items: `benc
 2. Append `annotation/NC_007605_curated_spliceosome.gtf` to `gencode.v50.primary_assembly.annotation.gtf` and index with `pipeline/step1_index_and_tools.pbs`.
 3. Align samples with `pipeline/run_sample_v2.sh` and run authentication/benchmark suites in `benchmark/`.
 
+## Portable Snakemake Workflow & Container (NARGAB / GigaScience Packaging)
+```bash
+# 1. Create Conda environment & run 2-second unit test suite
+conda env create -f environment.yml
+conda activate ebv-splice-immune-rnaseq
+python tests/run_unit_test.py
+
+# 2. Run portable end-to-end workflow (alignment + Tier-1/EIR scoring + plasmid screen)
+snakemake --snakefile workflow/Snakefile --configfile workflow/config.yaml --cores 16
+
+# Or build the reproducible container image
+docker build -t ebv-splice-immune-rnaseq:latest .
+```
+
 ## Citation
 Bargir UA, Madkaikar M. *A curated spliceosome reference, in silico titration benchmark, and 514-library audit of Epstein-Barr virus transcript detection and authentication in human immune RNA-seq.* bioRxiv (2026).

@@ -1,0 +1,11 @@
+#!/bin/bash
+#PBS -N ebv_p6a_6way
+#PBS -q workq
+#PBS -l select=1:ncpus=16:mem=120gb
+#PBS -j oe
+#PBS -o /home/umair/ebv/logs/phase6a_6way.log
+set -euo pipefail
+export PATH=/usr/local/bin:/home/apps/jan19/sratoolkit.2.10.9-centos_linux64/bin:/opt/apps/anaconda/bin:/opt/apps/bwa-0.7.17:$HOME/.local/bin:$PATH
+cd /home/umair/ebv
+THREADS=16 bash hpc_phase6_nargab/06a_fulldepth_6way_benchmark.sh
+echo "=== PBS 6A DONE ==="

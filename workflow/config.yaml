@@ -1,0 +1,20 @@
+# Configuration for the ebv-splice-immune-rnaseq Snakemake workflow
+samples_tsv: "workflow/samples.tsv"
+
+# Reference inputs (concatenate GRCh38 + NC_007605.1 + 8 decoy herpesviruses + PhiX174)
+host_virus_fasta: "ref/host_virus.fa"
+gencode_gtf: "ref/gencode.v50.primary_assembly.annotation.gtf"
+ebv_curated_gtf: "annotation/NC_007605_curated_spliceosome.gtf"
+vector_backbones_fasta: "annotation/common_vector_backbones.fa"
+
+# Prebuilt STAR index directory (built automatically if absent)
+star_index_dir: "ref/idx_host_ebv_v2"
+sjdb_overhang: 149
+
+# Compute & QC thresholds
+threads: 16
+bam_sort_ram_bytes: 15000000000
+min_uniq_mapped_pct: 50.0
+plasmid_screen_pairs: 2000000
+
+outdir: "workflow_results"

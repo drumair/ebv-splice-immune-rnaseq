@@ -1,0 +1,11 @@
+#!/bin/bash
+#PBS -N ebv_p6c_vec
+#PBS -q workq
+#PBS -l select=1:ncpus=16:mem=32gb
+#PBS -j oe
+#PBS -o /home/umair/ebv/logs/phase6c_plasmid.log
+set -euo pipefail
+export PATH=/usr/local/bin:/home/apps/jan19/sratoolkit.2.10.9-centos_linux64/bin:/opt/apps/anaconda/bin:/opt/apps/bwa-0.7.17:$HOME/.local/bin:$PATH
+cd /home/umair/ebv
+THREADS=16 bash hpc_phase6_nargab/06c_internal_gse118254_plasmid_controls.sh
+echo "=== PBS 6C DONE ==="

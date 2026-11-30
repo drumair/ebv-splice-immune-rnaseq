@@ -1,0 +1,11 @@
+#!/bin/bash
+#PBS -N ebv_p6b_rep
+#PBS -q workq
+#PBS -l select=1:ncpus=16:mem=96gb
+#PBS -j oe
+#PBS -o /home/umair/ebv/logs/phase6b_replicates.log
+set -euo pipefail
+export PATH=/usr/local/bin:/home/apps/jan19/sratoolkit.2.10.9-centos_linux64/bin:/opt/apps/anaconda/bin:/opt/apps/bwa-0.7.17:$HOME/.local/bin:$PATH
+cd /home/umair/ebv
+THREADS=16 bash hpc_phase6_nargab/06b_replicated_titration_curves.sh
+echo "=== PBS 6B DONE ==="
