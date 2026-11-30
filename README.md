@@ -42,7 +42,7 @@ ebv-splice-immune-rnaseq/
 ```
 
 ## Revision 1 (post-review)
-See [`docs/REVISION_NOTES.md`](docs/REVISION_NOTES.md). New/changed items: `benchmark/05_rigorous_stats_and_host_nulls.py` (adds SE/CI, sensitivity adjustments and effect sizes; outputs `05b_rrms_adjustment_sensitivity.tsv` when re-run on the HPC), `benchmark/06_recompute_manuscript_numbers.py` (reproduces EIR counts, Fig. 2A denominators, paired effect sizes, donor aggregation, HCMV accounting from `results/`), and `benchmark/06_fig3_fulldepth_sashimi.py` (full-depth Figure 3, run on the HPC where `bam/` lives).
+See [`docs/REVISION_NOTES.md`](docs/REVISION_NOTES.md). New/changed items: `benchmark/05_rigorous_stats_and_host_nulls.py` (adds SE/CI, sensitivity adjustments and effect sizes; writes `results/05b_rrms_adjustment_sensitivity.tsv`), `benchmark/06_recompute_manuscript_numbers.py` (reproduces EIR counts, Fig. 2A denominators, paired effect sizes, donor aggregation, HCMV accounting from `results/`), and `benchmark/06_fig3_fulldepth_sashimi.py` (full-depth Figure 3, run on the HPC where `bam/` lives; output in `figures/`).
 
 ## Software Requirements
 - `STAR >= 2.7.9a`, `fastp >= 0.21.0`, `samtools >= 1.3.1`, `bwa >= 0.7.17`, `sra-toolkit >= 2.10.9`

@@ -9,4 +9,6 @@ Changes made after an external review of the preprint draft (all numbers are rep
 * **Table 3** shows all m = 11 BH-FDR tests; labels corrected from 44 to 43 donors; naive pooled ratio recomputed on the same 43 donors (6.22x, not 6.48x).
 * **HCMV accounting** corrected (37,261 fragments before and 22,284 after de-duplication; one library outside GSE118254 reaches >=3 fragments).
 * **References** updated (GSE221623, GSE344578, GSE235658, GSE251872; AG876 and the NC_007605 composite reference separated); VIRTUS, UTS/UCDS and long-read atlases are now cited.
+* **RRMS host-module adjustment**: the ~61% attenuation occurs only with the six-marker OLS model (7 parameters, 12 df); CD27+IGHD-only and PC1 adjustments leave the LMP1/NF-kB shift essentially unchanged (+0.381, +0.371). The EBNA2/APC module contains CD27 and ITGAX, so its adjusted estimates are partly circular. Full table: `results/05b_rrms_adjustment_sensitivity.tsv` (Supplementary Table S11).
+* **Figure 3** regenerated from full-depth alignments (adds GSM5351083, MS032 and an LMP2 panel).
 * **Exon 1a/II recovery** restated to the three cohorts with >=10 bp overhang; the SLE-1 read has a 7 bp overhang.

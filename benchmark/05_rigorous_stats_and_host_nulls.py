@@ -281,15 +281,19 @@ def main():
         COV_NAMES = [g for g in COV_GENES]
         cd27_ighd = [COV_NAMES.index(g) for g in ("CD27", "IGHD") if g in COV_NAMES]
         b0_2, se_2, p_2, df_2, ci_2 = ols_intercept(obs_d, Z_cov[:, cd27_ighd]) if cd27_ighd else (float("nan"),) * 2 + (float("nan"), 0, (float("nan"),) * 2)
-        Zs = (Z_cov - Z_cov.mean(axis=0)) / np.maximum(Z_cov.std(axis=0, ddof=1), 1e-9)
-        pc1 = Zs.dot(np.linalg.svd(Zs, full_matrices=False)[2][0])
+        # PC1 loading from the centered/scaled marker deltas, but scores are scaled WITHOUT centering so that
+        # PC1 = 0 means "no marker change" and the intercept keeps its meaning (centering would force intercept = mean delta).
+        sd_z = np.maximum(Z_cov.std(axis=0, ddof=1), 1e-9)
+        load_pc1 = np.linalg.svd((Z_cov - Z_cov.mean(axis=0)) / sd_z, full_matrices=False)[2][0]
+        pc1 = (Z_cov / sd_z).dot(load_pc1)
+        ovl = sorted(set(glist) & set(COV_GENES))
         b0_p, se_p, p_p, df_p, ci_p = ols_intercept(obs_d, pc1.reshape(-1, 1))
         sens_rows.append({"module": mname, "model": "unadjusted (intercept only; t-test)", "delta": b0_u, "se": se_u, "ci95_lo": ci_u[0], "ci95_hi": ci_u[1], "p": p_u, "resid_df": df_u})
         sens_rows.append({"module": mname, "model": "six-marker adjusted (CD27,IGHD,ITGAX,CR2,PRDM1,MS4A1)", "delta": b0_f, "se": se_f, "ci95_lo": ci_f[0], "ci95_hi": ci_f[1], "p": p_f, "resid_df": df_f})
         sens_rows.append({"module": mname, "model": "CD27+IGHD only", "delta": b0_2, "se": se_2, "ci95_lo": ci_2[0], "ci95_hi": ci_2[1], "p": p_2, "resid_df": df_2})
         sens_rows.append({"module": mname, "model": "PC1 of six markers", "delta": b0_p, "se": se_p, "ci95_lo": ci_p[0], "ci95_hi": ci_p[1], "p": p_p, "resid_df": df_p})
-        lines.append("    %-26s precision: unadj delta=%+.3f (95%% CI %+.3f..%+.3f) | six-marker adj delta=%+.3f (SE %.3f, 95%% CI %+.3f..%+.3f, df=%d) | CD27+IGHD adj=%+.3f (p=%.4f) | PC1 adj=%+.3f (p=%.4f)" % (
-            mname, b0_u, ci_u[0], ci_u[1], b0_f, se_f, ci_f[0], ci_f[1], df_f, b0_2, p_2, b0_p, p_p))
+        lines.append("    %-26s precision: unadj delta=%+.3f (95%% CI %+.3f..%+.3f) | six-marker adj delta=%+.3f (SE %.3f, 95%% CI %+.3f..%+.3f, df=%d) | CD27+IGHD adj=%+.3f (p=%.4f) | PC1 adj=%+.3f (p=%.4f) | module genes that are also covariates: %s" % (
+            mname, b0_u, ci_u[0], ci_u[1], b0_f, se_f, ci_f[0], ci_f[1], df_f, b0_2, p_2, b0_p, p_p, ovl if ovl else "none"))
 
         # 1,000 expression-matched random gene sets (matched within +-0.5 log2CPM bin of each target gene)
         null_means = []
