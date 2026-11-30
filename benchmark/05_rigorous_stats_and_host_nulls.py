@@ -39,6 +39,22 @@ def bh_fdr(pvals):
     out[order] = adj
     return out
 
+def ols_intercept(y, Z):
+    """OLS y ~ 1 + Z (Z may be None). Returns intercept, SE, two-sided t p-value, residual df, 95% CI (t)."""
+    from scipy.stats import t as tdist
+    y = np.asarray(y, dtype=float)
+    n = len(y)
+    X = np.ones((n, 1)) if Z is None else np.column_stack([np.ones(n), np.asarray(Z, dtype=float)])
+    beta = np.linalg.lstsq(X, y, rcond=None)[0]
+    res = y - X.dot(beta)
+    dfr = max(n - X.shape[1], 1)
+    s2 = float(np.sum(res ** 2)) / dfr
+    se = math.sqrt(max(s2 * np.linalg.pinv(X.T.dot(X))[0, 0], 1e-12))
+    p = 2.0 * (1.0 - tdist.cdf(abs(beta[0] / se), df=dfr))
+    tc = tdist.ppf(0.975, dfr)
+    return float(beta[0]), se, float(p), dfr, (float(beta[0] - tc * se), float(beta[0] + tc * se))
+
+
 def fit_nb_offset(y, x_grp, log_offset, cohort_dummies=None):
     """Fit Negative Binomial GLM: log(mu) = b0 + b1*x_grp + cohort + log_offset via exact MLE."""
     y = np.asarray(y, dtype=float)
@@ -141,6 +157,9 @@ def main():
     lines.append("\n[2] Depth-Adjusted Paired Compartment Tropism (QC-passing paired donors, N=%d):" % len(comm))
     lines.append("    BART exonic rate: Ag>Naive=%d vs 0 | exact sign p=%.3e | 10k paired perm p=%.4f" % (n_gt_b, p_sign_b, p_perm_b))
     lines.append("    Total EBV rate  : Ag>Naive=%d vs 0 | exact sign p=%.3e | 10k paired perm p=%.4f" % (n_gt_e, p_sign_e, p_perm_e))
+    lines.append("    Mean rate/10M uniq: BART Ag=%.3f Naive=%.3f (mean diff %+.3f, median %+.3f; ties=%d) | TotalEBV Ag=%.3f Naive=%.3f (mean diff %+.3f, median %+.3f; ties=%d)" % (
+        rate_ag_b.mean(), rate_nv_b.mean(), d_b.mean(), np.median(d_b), int(np.sum(d_b == 0)),
+        rate_ag_e.mean(), rate_nv_e.mean(), d_e.mean(), np.median(d_e), int(np.sum(d_e == 0))))
     fdr_tests.append(("Paired_Tropism_BART_Sign", p_sign_b))
     fdr_tests.append(("Paired_Tropism_TotalEBV_Sign", p_sign_e))
     fdr_tests.append(("Paired_Tropism_BART_DepthPerm", p_perm_b))
@@ -154,8 +173,8 @@ def main():
         t1=("tier1_uniform_pos", "max"), reads=("uniq_mapped_reads", "sum")
     ).reset_index()
 
-    lines.append("\n[3] Donor-Level Negative Binomial GLM with log(uniq_mapped_reads) Offset (4 SLE/HC Cohorts, N=%d donors):" % len(sh_don))
-    for tag, dsub in [("All_44_Donors", sh_don), ("Excl_SLE2_Sensitivity", sh_don[sh_don["donor_id"] != "GSE110999_SLE-2"])]:
+    lines.append("\n[3] Donor-Level Negative Binomial GLM with log(uniq_mapped_reads) Offset (4 SLE/HC Cohorts, N=%d donors; CD27+ memory + DN2 libraries summed within donor):" % len(sh_don))
+    for tag, dsub in [("All_43_Donors", sh_don), ("Excl_SLE2_Sensitivity", sh_don[sh_don["donor_id"] != "GSE110999_SLE-2"])]:
         x_sle = (dsub["disease"] == "SLE").astype(float).values
         loff = np.log(np.maximum(dsub["reads"].values, 1.0) / 1e7)
         dummies = pd.get_dummies(dsub["gse"], drop_first=True).values.astype(float)
@@ -168,6 +187,12 @@ def main():
         lines.append("    %-22s: Tier1+ SLE=%d/%d vs HC=%d/%d (Fisher p=%.4f) | NB IRR=%.2f (95%% CI %.2f-%.2f), p=%.4f, alpha=%.2f" % (
             tag, t1_sle, n_sle, t1_hc, n_hc, pf, irr, lo, hi, pnb, alp
         ))
+        for _col, _nm in (("bart", "BART exonic"), ("ebv", "Total EBV")):
+            _s, _h = dsub[dsub["disease"] == "SLE"], dsub[dsub["disease"] == "HC"]
+            _ratio = (_s[_col].sum() / _s["reads"].sum()) / (_h[_col].sum() / _h["reads"].sum())
+            lines.append("    %-22s: naive pooled SLE:HC %s ratio (same donors) = %.2f" % (tag, _nm, _ratio))
+        _s2 = dsub[(dsub["disease"] == "SLE")]
+        lines.append("    %-22s: SLE-2 share of SLE BART fragments = %.1f%%" % (tag, 100.0 * dsub[dsub["donor_id"] == "GSE110999_SLE-2"]["bart"].sum() / max(float(_s2["bart"].sum()), 1.0)))
         fdr_tests.append(("SLE_vs_HC_NB_" + tag, pnb))
         fdr_tests.append(("SLE_vs_HC_Fisher_" + tag, pf))
 
@@ -233,6 +258,7 @@ def main():
     Z_cov = delta_mat[:, cov_cols]
     X_cov = np.column_stack([np.ones(len(p_donors)), Z_cov])
 
+    sens_rows = []
     for mname, glist in [("Mod_LMP1_NFkB_Survival", LMP1_GENES), ("Mod_EBNA2_APC_Younis2025", EBNA2_GENES)]:
         g_idxs = [gene_idx[g] for g in glist]
         obs_d = delta_mat[:, g_idxs].mean(axis=1)
@@ -248,6 +274,22 @@ def main():
         t_adj = beta_hat[0] / se_int
         from scipy.stats import t as tdist
         p_adj_cov = 2.0 * (1.0 - tdist.cdf(abs(t_adj), df=df_res))
+
+        # --- Revision: precision + sensitivity of the subset adjustment (no RNG use) ---
+        b0_f, se_f, p_f, df_f, ci_f = ols_intercept(obs_d, Z_cov)
+        b0_u, se_u, p_u, df_u, ci_u = ols_intercept(obs_d, None)
+        COV_NAMES = [g for g in COV_GENES]
+        cd27_ighd = [COV_NAMES.index(g) for g in ("CD27", "IGHD") if g in COV_NAMES]
+        b0_2, se_2, p_2, df_2, ci_2 = ols_intercept(obs_d, Z_cov[:, cd27_ighd]) if cd27_ighd else (float("nan"),) * 2 + (float("nan"), 0, (float("nan"),) * 2)
+        Zs = (Z_cov - Z_cov.mean(axis=0)) / np.maximum(Z_cov.std(axis=0, ddof=1), 1e-9)
+        pc1 = Zs.dot(np.linalg.svd(Zs, full_matrices=False)[2][0])
+        b0_p, se_p, p_p, df_p, ci_p = ols_intercept(obs_d, pc1.reshape(-1, 1))
+        sens_rows.append({"module": mname, "model": "unadjusted (intercept only; t-test)", "delta": b0_u, "se": se_u, "ci95_lo": ci_u[0], "ci95_hi": ci_u[1], "p": p_u, "resid_df": df_u})
+        sens_rows.append({"module": mname, "model": "six-marker adjusted (CD27,IGHD,ITGAX,CR2,PRDM1,MS4A1)", "delta": b0_f, "se": se_f, "ci95_lo": ci_f[0], "ci95_hi": ci_f[1], "p": p_f, "resid_df": df_f})
+        sens_rows.append({"module": mname, "model": "CD27+IGHD only", "delta": b0_2, "se": se_2, "ci95_lo": ci_2[0], "ci95_hi": ci_2[1], "p": p_2, "resid_df": df_2})
+        sens_rows.append({"module": mname, "model": "PC1 of six markers", "delta": b0_p, "se": se_p, "ci95_lo": ci_p[0], "ci95_hi": ci_p[1], "p": p_p, "resid_df": df_p})
+        lines.append("    %-26s precision: unadj delta=%+.3f (95%% CI %+.3f..%+.3f) | six-marker adj delta=%+.3f (SE %.3f, 95%% CI %+.3f..%+.3f, df=%d) | CD27+IGHD adj=%+.3f (p=%.4f) | PC1 adj=%+.3f (p=%.4f)" % (
+            mname, b0_u, ci_u[0], ci_u[1], b0_f, se_f, ci_f[0], ci_f[1], df_f, b0_2, p_2, b0_p, p_p))
 
         # 1,000 expression-matched random gene sets (matched within +-0.5 log2CPM bin of each target gene)
         null_means = []
@@ -266,6 +308,8 @@ def main():
         ))
         fdr_tests.append(("MS_PreRelapse_" + mname + "_SubsetAdj", p_adj_cov))
         fdr_tests.append(("MS_PreRelapse_" + mname + "_RandSetNull", p_rand_set))
+
+    pd.DataFrame(sens_rows).to_csv(os.path.join(OUT_DIR, "05b_rrms_adjustment_sensitivity.tsv"), sep="\t", index=False)
 
     # Print BH-FDR Multiplicity Table
     p_only = [x[1] for x in fdr_tests]

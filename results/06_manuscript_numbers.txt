@@ -1,0 +1,59 @@
+=== [A] EIR constants (as implemented in 01_deep_authentication_and_qc.py) ===
+BART exonic length = 4.091 kb | BART intronic length (138,352-160,531 minus exons) = 18.089 kb
+EIR = (E/4.091) / ((I+0.5)/18.089) = 4.4217 x E/(I+0.5); at I=0: 8.8433 per exonic fragment
+
+=== [B] Per-library counts behind reported EIR (QC-passing Tier-1+ libraries) ===
+Tier-1+ libraries among QC-passing clinical libraries: 19
+  GSE110999_GSM3019891       Memory_CD27pos   uniq= 57.5M  E=12 I= 0  EIR(reported)= 106.12  EIR(recomputed)= 106.12  all_exonic=12 starts=12 canon_sj>=10bp=0
+  GSE99006_GSM2629901        Memory_CD27pos   uniq= 21.2M  E=12 I= 0  EIR(reported)= 106.12  EIR(recomputed)= 106.12  all_exonic=12 starts=12 canon_sj>=10bp=0
+  GSE175913_GSM5351083       DN2_Atypical     uniq= 21.8M  E=12 I= 0  EIR(reported)= 106.12  EIR(recomputed)= 106.12  all_exonic=12 starts=12 canon_sj>=10bp=1
+  GSE99006_GSM2629905        Memory_CD27pos   uniq= 22.5M  E= 9 I= 0  EIR(reported)=  79.59  EIR(recomputed)=  79.59  all_exonic=9 starts=5 canon_sj>=10bp=0
+  GSE118254_GSM3323708       DN2_Atypical     uniq= 17.0M  E= 9 I= 0  EIR(reported)=  79.59  EIR(recomputed)=  79.59  all_exonic=9 starts=9 canon_sj>=10bp=0
+  GSE235658_GSM7507140       Plasmablast_ASC  uniq=  9.5M  E= 7 I= 0  EIR(reported)=  61.90  EIR(recomputed)=  61.90  all_exonic=7 starts=7 canon_sj>=10bp=2
+  GSE110999_GSM3019883       Memory_CD27pos   uniq= 61.1M  E=16 I= 1  EIR(reported)=  47.16  EIR(recomputed)=  47.16  all_exonic=17 starts=17 canon_sj>=10bp=3
+  GSE110999_GSM3019887       Memory_CD27pos   uniq= 56.1M  E=113 I=13  EIR(reported)=  37.01  EIR(recomputed)=  37.01  all_exonic=114 starts=111 canon_sj>=10bp=8
+  GSE344578_GSM9981721       Total_CD19_B     uniq= 26.8M  E= 4 I= 0  EIR(reported)=  35.37  EIR(recomputed)=  35.37  all_exonic=4 starts=4 canon_sj>=10bp=2
+  GSE344578_GSM9981749       Total_CD19_B     uniq= 29.5M  E= 4 I= 0  EIR(reported)=  35.37  EIR(recomputed)=  35.37  all_exonic=4 starts=4 canon_sj>=10bp=2
+  GSE344578_GSM9981656       Total_CD19_B     uniq= 26.2M  E= 3 I= 0  EIR(reported)=  26.53  EIR(recomputed)=  26.53  all_exonic=3 starts=3 canon_sj>=10bp=3
+  GSE344578_GSM9981657       Total_CD19_B     uniq= 26.4M  E= 3 I= 0  EIR(reported)=  26.53  EIR(recomputed)=  26.53  all_exonic=3 starts=3 canon_sj>=10bp=0
+  GSE344578_GSM9981727       Total_CD19_B     uniq= 22.1M  E= 3 I= 0  EIR(reported)=  26.53  EIR(recomputed)=  26.53  all_exonic=3 starts=3 canon_sj>=10bp=3
+  GSE94897_GSM2491495        Synovial_FcRL4neg uniq= 15.2M  E= 2 I= 0  EIR(reported)=  17.69  EIR(recomputed)=  17.69  all_exonic=61 starts=59 canon_sj>=10bp=0
+  GSE344578_GSM9981722       Total_CD19_B     uniq= 21.7M  E= 4 I= 1  EIR(reported)=  11.79  EIR(recomputed)=  11.79  all_exonic=4 starts=4 canon_sj>=10bp=1
+  GSE94897_GSM2491499        Synovial_FcRL4pos uniq= 16.8M  E= 1 I= 0  EIR(reported)=   8.84  EIR(recomputed)=   8.84  all_exonic=5 starts=5 canon_sj>=10bp=0
+  GSE344578_GSM9981711       Total_CD19_B     uniq= 29.9M  E= 5 I= 3  EIR(reported)=   6.32  EIR(recomputed)=   6.32  all_exonic=5 starts=5 canon_sj>=10bp=2
+  GSE344578_GSM9981703       Total_CD19_B     uniq= 20.6M  E= 2 I= 1  EIR(reported)=   5.90  EIR(recomputed)=   5.90  all_exonic=2 starts=2 canon_sj>=10bp=1
+  GSE110999_GSM3019902       Memory_CD27pos   uniq=  6.0M  E= 0 I= 0  EIR(reported)=   0.00  EIR(recomputed)=   0.00  all_exonic=8 starts=6 canon_sj>=10bp=0
+
+=== [C] Fig. 2A denominators ===
+Antigen-experienced sorted B-cell libraries (CD27+ memory / DN2 / ASC; QC-passing): n=151  Tier-1+ = 9 (6.0%)
+           libs  tier1
+gse                   
+GSE110999    27      4
+GSE118254    38      1
+GSE175913    12      1
+GSE235658    43      1
+GSE92387     19      0
+GSE99006     12      2
+By subset: {'DN2_Atypical': 46, 'Memory_CD27pos': 55, 'Plasmablast_ASC': 50}
+Other QC-passing compartments (library-level Tier-1+):
+   CD4_T                n=  8 Tier-1+=0
+   Monocyte_CD14        n= 13 Tier-1+=0
+   Naive_Transitional   n= 86 Tier-1+=0
+   PBMC                 n= 27 Tier-1+=0
+   Synovial_FcRL4neg    n=  4 Tier-1+=1
+   Synovial_FcRL4pos    n=  4 Tier-1+=1
+   Total_CD19_B         n=130 Tier-1+=8
+
+=== [D] Paired-donor effect sizes (57 QC-passing donors with Ag-experienced AND naive/transitional B libraries) ===
+paired donors = 57
+BART exonic  mean rate/10M uniq: Ag=0.359 Naive=0.000 | mean diff=+0.359 median diff=+0.000 | donors Ag>Naive=11, ties=46, Naive>Ag=0
+Total EBV    mean rate/10M uniq: Ag=0.468 Naive=0.000 | mean diff=+0.468 median diff=+0.000 | donors Ag>Naive=15, ties=42, Naive>Ag=0
+
+=== [E] SLE vs HC donor aggregation (CD27+ memory + DN2 libraries summed within donor) ===
+libraries=82 donors=43 (SLE=24, HC=19)
+naive pooled SLE:HC ratio (bart fragments / uniq reads): all 43 donors = 6.22 | excl. SLE-2 = 1.82 | SLE-2 share of SLE fragments = 73.9%
+naive pooled SLE:HC ratio (ebv fragments / uniq reads): all 43 donors = 4.49 | excl. SLE-2 = 1.24 | SLE-2 share of SLE fragments = 75.3%
+
+=== [F] HCMV decoy accounting (master 514 table) ===
+GSE118254: 83 libraries | >=1 dedup HCMV fragment: 65 | >=3: 40 | total dedup HCMV fragments: 22284 | top-3 libraries: 21174 (95.0%)
+Libraries outside GSE118254 with >=3 dedup HCMV fragments: [['GSE133028_GSM3898600', 21], ['Control_Lytic_MutuI_Lytic_GSM3258271', 6]]

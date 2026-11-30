@@ -12,12 +12,12 @@ This repository provides the curated 52-junction Epstein-Barr virus (EBV; `NC_00
 
 ### Key Highlights
 - **Curated 52-Junction EBV Spliceosome (`annotation/NC_007605_curated_spliceosome.gtf`):** Encodes canonical `RPMS1`, `A73` (`Exon 7a→7b`), wild-type `BART` cassette `Exon 1a/II` (`146,233–146,334`, located inside the 11.8 kb `B95-8` deletion), split-origin circular `LMP2A/LMP2B`, `Cp/Wp/Qp EBNA`, `LMP1`, `BZLF1`, `BRLF1`, `BHRF1`, and `EBER1/2`.
-- **Ground-Truth In Silico Spike-In Benchmark (`benchmark/04_insilico_spikein_benchmark.sh`):** 52 competitive alignments (`13` real-read mixtures × `4` pipelines) demonstrating `0/8` false positives at `f = 0`, a **~25× cellular sensitivity gap** between Latency III (`GM12878`) and Latency I (`Sav I`), complete splice failure of unspliced `BWA-MEM` (`0/15`), and `+36%` canonical splice-read recovery over unannotated `STAR`.
-- **514-Library Immune RNA-seq Audit (`results/Supplementary_Tables_v3_Complete.xlsx`):** 496 primary clinical libraries across 11 GEO series (`423` passing `uniq_map >= 50%` QC; transparently identifying `GSE133028`'s `5.4%` unique / `73.1%` multimapping failure) + 18 standardized cell-line benchmarks.
+- **Ground-Truth In Silico Spike-In Benchmark (`benchmark/04_insilico_spikein_benchmark.sh`):** 52 competitive alignments (`13` real-read mixtures × `4` pipelines) demonstrating `0/8` false positives at `f = 0`, a **~26× viral-fragment-load gap** between Latency III (`GM12878`) and Latency I (`Sav I`) (5–50× on the tested spike-in grid), complete splice failure of unspliced `BWA-MEM` (`0/15`), and `+36%` canonical splice-read recovery over unannotated `STAR`.
+- **514-Library Immune RNA-seq Audit (`results/Supplementary_Tables_v4_Complete.xlsx`):** 496 primary clinical libraries across 11 GEO series (`423` passing `uniq_map >= 50%` QC; transparently identifying `GSE133028`'s `5.4%` unique / `73.1%` multimapping failure) + 18 standardized cell-line benchmarks.
 - **Multi-Layer Authentication & Artifact Forensics:**
   - `0/107` Tier-1 positives across QC-passing naive B, `CD4+` T, and `CD14+` monocyte libraries (`2.19B` uniquely mapped reads; one-sided 95% upper bound `2.76%`).
   - Strict antigen-experienced B-cell tropism across `57` QC-passing paired donors (`15 vs. 0` total EBV, `sign p = 6.10e-5`, `BH-FDR q = 0.00067`; `11 vs. 0` BART exonic, `q = 0.0037`).
-  - `BART` exon-to-intron density ratios (`EIR = 26.5–106.1×`), `7/7` sense-strand concordance in stranded PBMCs (`p = 0.0156`), 7-strain EBV genotyping (`7–46` fixed SNV differences in high-depth clinical hits), and direct plasmid backbone proof (`18,068` `pUC19/pEGFP/SV40` reads, `0` `IE1/IE2` CDS) explaining `GSE118254` `HCMV` decoy hits.
+  - `BART` exon-to-intron density ratios (`EIR` median 35.4×, range 5.9–106.1× in 18/19 Tier-1+ libraries), `7/7` sense-strand concordance in stranded PBMCs (`p = 0.0156`), 7-strain EBV genotyping (`7–46` fixed SNV differences in high-depth clinical hits), and direct plasmid backbone proof (`18,068` `pUC19/pEGFP/SV40` reads, `0` `IE1/IE2` CDS) explaining `GSE118254` `HCMV` decoy hits.
   - Donor-level Negative Binomial GLMs with depth offsets (`SLE` vs. `HC`: `IRR = 1.78`, `p = 0.79`) and B-cell subset-composition null calibration for unfractionated RRMS host modules.
 
 ---
@@ -35,11 +35,14 @@ ebv-splice-immune-rnaseq/
 │   └── phase3_expansion_150.tsv
 ├── pipeline/                               # Harmonized competitive STAR alignment & audit workflow
 ├── benchmark/                              # Spike-in titration, 7-strain genotyping, plasmid test, NB GLMs
-├── results/                                # Summary TSV tables + Supplementary_Tables_v3_Complete.xlsx
+├── results/                                # Summary TSV tables + Supplementary_Tables_v4_Complete.xlsx
 ├── figures/                                # Standalone 300-DPI Figures 1-4
 ├── LICENSE                                 # MIT License
 └── README.md
 ```
+
+## Revision 1 (post-review)
+See [`docs/REVISION_NOTES.md`](docs/REVISION_NOTES.md). New/changed items: `benchmark/05_rigorous_stats_and_host_nulls.py` (adds SE/CI, sensitivity adjustments and effect sizes; outputs `05b_rrms_adjustment_sensitivity.tsv` when re-run on the HPC), `benchmark/06_recompute_manuscript_numbers.py` (reproduces EIR counts, Fig. 2A denominators, paired effect sizes, donor aggregation, HCMV accounting from `results/`), and `benchmark/06_fig3_fulldepth_sashimi.py` (full-depth Figure 3, run on the HPC where `bam/` lives).
 
 ## Software Requirements
 - `STAR >= 2.7.9a`, `fastp >= 0.21.0`, `samtools >= 1.3.1`, `bwa >= 0.7.17`, `sra-toolkit >= 2.10.9`
