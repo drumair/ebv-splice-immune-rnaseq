@@ -6,9 +6,12 @@
 *.bam
 *.bam.bai
 *.sam
+!tests/example_data/*.sam
 *.sra
 *.tar.gz
 ref/
+demo_results/
+workflow_results/
 tmp_*/
 fq_*/
 star_*/

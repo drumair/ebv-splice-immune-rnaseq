@@ -1,0 +1,5 @@
+label	method	layout	wall_sec	tot_ebv_frags	bart_exonic_frags	bart_intronic_frags	bart_EIR	wt_b958_del_frags	spliced_frags	canon_juncs_any	canon_juncs_ovh10	canon_junc_reads_all	canon_junc_reads_ovh10	wt_ex1a_up_reads	wt_ex1a_dn_reads	a73_7a7b_reads	lmp2_89_reads	lmp2_all_reads	rpms1_core_reads	low_ovh_3to7_reads	tier1_orig	tier1_refined	uniq_mapped_reads	uniq_mapped_pct	qc_pass
+DEMO_WT_BART_POS	STAR_CuratedGTF	PAIRED	0.0	6	6	0	53.06	3	2	4	4	10	10	3	4	2	1	1	0	0	1	1	24500000	88.40	1
+DEMO_LOW_OVH_RESCUE	STAR_CuratedGTF	PAIRED	0.0	3	3	0	26.53	2	2	1	0	2	0	0	2	0	0	0	0	2	1	1	19200000	84.10	1
+DEMO_NONBART_EIR0_ARTIFACT	STAR_CuratedGTF	PAIRED	0.0	8	0	0	0.00	0	0	0	0	0	0	0	0	0	0	0	0	0	1	0	18100000	82.50	1
+DEMO_EBV_NEG	STAR_CuratedGTF	PAIRED	0.0	0	0	0	0.00	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	21000000	91.20	1

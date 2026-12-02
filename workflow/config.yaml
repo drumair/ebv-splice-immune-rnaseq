@@ -1,4 +1,5 @@
 # Configuration for the ebv-splice-immune-rnaseq Snakemake workflow
+mode: "full"  # "full" (FASTQ-to-report) or "demo" (bundled tests/example_data/ smoke test)
 samples_tsv: "workflow/samples.tsv"
 
 # Reference inputs (concatenate GRCh38 + NC_007605.1 + 8 decoy herpesviruses + PhiX174)

@@ -1,204 +1,204 @@
 """
 Portable Snakemake workflow for competitive splice-aware EBV transcript detection,
-BART EIR & junction authentication, and plasmid-backbone artifact screening.
+BART exon-intron ratio (EIR) & splice-junction authentication, and plasmid-backbone
+artifact screening in human immune RNA-seq.
 
-Usage:
-    snakemake --snakefile workflow/Snakefile --configfile workflow/config.yaml --cores 16
+Two execution modes are supported via config["mode"]:
+  1. mode: "full" (default)
+     End-to-end FASTQ -> fastp -> competitive STAR (GRCh38 + curated 52-junction EBV GTF
+     + 8 decoy herpesviruses + PhiX174) -> EIR/splice-refined Tier-1 scoring ->
+     BWA-MEM mammalian expression-plasmid screening.
+     Usage:
+       snakemake --snakefile workflow/Snakefile --configfile workflow/config.yaml --cores 16
+
+  2. mode: "demo"
+     Self-contained reviewer/CI smoke test running the scoring and cohort-aggregation
+     stages on the bundled synthetic example dataset (tests/example_data/) in <5 seconds
+     without downloading GRCh38.
+     Usage:
+       snakemake --snakefile workflow/Snakefile --configfile workflow/config_demo.yaml --cores 2
 """
 import os
+import subprocess
 import pandas as pd
+
+shell.executable("/bin/bash")
 
 configfile: "workflow/config.yaml"
 
+MODE = config.get("mode", "full")
 SAMPLES_DF = pd.read_csv(config["samples_tsv"], sep="\t").set_index("sample", drop=False)
 SAMPLES = SAMPLES_DF["sample"].tolist()
 OUTDIR = config["outdir"]
-IDX_DIR = config["star_index_dir"]
+IDX_DIR = config.get("star_index_dir", "ref/idx_host_ebv_v2")
+DEMO_DIR = config.get("demo_input_dir", "tests/example_data")
+
+
+def _all_targets():
+    targets = [f"{OUTDIR}/cohort_ebv_tier1_summary.tsv"]
+    if MODE == "full":
+        targets.append(f"{OUTDIR}/cohort_plasmid_screen.tsv")
+    return targets
 
 
 rule all:
     input:
-        f"{OUTDIR}/cohort_ebv_tier1_summary.tsv",
-        f"{OUTDIR}/cohort_plasmid_screen.tsv",
+        _all_targets(),
 
 
-rule build_combined_gtf:
-    input:
-        host_gtf=config["gencode_gtf"],
-        ebv_gtf=config["ebv_curated_gtf"],
-    output:
-        combined=f"{OUTDIR}/ref/gencode_plus_ebv_curated.gtf",
-    shell:
-        """
-        mkdir -p $(dirname {output.combined})
-        cat {input.host_gtf} {input.ebv_gtf} > {output.combined}
-        """
+if MODE == "full":
 
+    rule build_combined_gtf:
+        input:
+            host_gtf=config["gencode_gtf"],
+            ebv_gtf=config["ebv_curated_gtf"],
+        output:
+            combined=f"{OUTDIR}/ref/gencode_plus_ebv_curated.gtf",
+        log:
+            f"{OUTDIR}/logs/build_combined_gtf.log",
+        shell:
+            """
+            set -euo pipefail
+            mkdir -p "$(dirname {output.combined})" "$(dirname {log})"
+            cat "{input.host_gtf}" "{input.ebv_gtf}" > "{output.combined}" 2> "{log}"
+            """
 
-rule build_star_index:
-    input:
-        fa=config["host_virus_fasta"],
-        gtf=f"{OUTDIR}/ref/gencode_plus_ebv_curated.gtf",
-    output:
-        sa=f"{IDX_DIR}/SA",
-    threads: config["threads"]
-    params:
-        idx=IDX_DIR,
-        overhang=config["sjdb_overhang"],
-    shell:
-        """
-        mkdir -p {params.idx}
-        STAR --runThreadN {threads} --runMode genomeGenerate \
-             --genomeDir {params.idx} \
-             --genomeFastaFiles {input.fa} \
-             --sjdbGTFfile {input.gtf} \
-             --sjdbOverhang {params.overhang}
-        """
+    rule build_star_index:
+        input:
+            fa=config["host_virus_fasta"],
+            gtf=f"{OUTDIR}/ref/gencode_plus_ebv_curated.gtf",
+        output:
+            sa=f"{IDX_DIR}/SA",
+        threads: int(config["threads"])
+        params:
+            idx=IDX_DIR,
+            overhang=int(config["sjdb_overhang"]),
+        log:
+            f"{OUTDIR}/logs/build_star_index.log",
+        shell:
+            """
+            set -euo pipefail
+            mkdir -p "{params.idx}" "$(dirname {log})"
+            STAR --runThreadN {threads} --runMode genomeGenerate \
+                 --genomeDir "{params.idx}" \
+                 --genomeFastaFiles "{input.fa}" \
+                 --sjdbGTFfile "{input.gtf}" \
+                 --sjdbOverhang {params.overhang} \
+                 > "{log}" 2>&1
+            """
 
+    rule fastp_trim:
+        input:
+            fq1=lambda wc: SAMPLES_DF.loc[wc.sample, "fq1"],
+        output:
+            r1=temp(f"{OUTDIR}/trimmed/{{sample}}_R1.fq.gz"),
+            r2=temp(f"{OUTDIR}/trimmed/{{sample}}_R2.fq.gz"),
+            html=f"{OUTDIR}/qc/{{sample}}_fastp.html",
+            json=f"{OUTDIR}/qc/{{sample}}_fastp.json",
+        threads: min(8, int(config["threads"]))
+        params:
+            layout=lambda wc: SAMPLES_DF.loc[wc.sample, "layout"],
+            fq2=lambda wc: SAMPLES_DF.loc[wc.sample, "fq2"],
+        log:
+            f"{OUTDIR}/logs/fastp_{{sample}}.log",
+        shell:
+            """
+            set -euo pipefail
+            mkdir -p "{OUTDIR}/trimmed" "{OUTDIR}/qc" "$(dirname {log})"
+            if [ "{params.layout}" = "PAIRED" ]; then
+                fastp -w {threads} -i "{input.fq1}" -I "{params.fq2}" \
+                      -o "{output.r1}" -O "{output.r2}" \
+                      --trim_poly_g --trim_poly_x --length_required 35 \
+                      --html "{output.html}" --json "{output.json}" \
+                      > "{log}" 2>&1
+            else
+                fastp -w {threads} -i "{input.fq1}" -o "{output.r1}" \
+                      --trim_poly_g --trim_poly_x --length_required 35 \
+                      --html "{output.html}" --json "{output.json}" \
+                      > "{log}" 2>&1
+                touch "{output.r2}"
+            fi
+            """
 
-rule fastp_trim:
-    input:
-        fq1=lambda wc: SAMPLES_DF.loc[wc.sample, "fq1"],
-    output:
-        r1=temp(f"{OUTDIR}/trimmed/{{sample}}_R1.fq.gz"),
-        r2=temp(f"{OUTDIR}/trimmed/{{sample}}_R2.fq.gz"),
-        html=f"{OUTDIR}/qc/{{sample}}_fastp.html",
-        json=f"{OUTDIR}/qc/{{sample}}_fastp.json",
-    threads: min(8, int(config["threads"]))
-    params:
-        layout=lambda wc: SAMPLES_DF.loc[wc.sample, "layout"],
-        fq2=lambda wc: SAMPLES_DF.loc[wc.sample, "fq2"],
-    shell:
-        """
-        mkdir -p {OUTDIR}/trimmed {OUTDIR}/qc
-        if [ "{params.layout}" = "PAIRED" ]; then
-            fastp -w {threads} -i {input.fq1} -I {params.fq2} \
-                  -o {output.r1} -O {output.r2} \
-                  --trim_poly_g --trim_poly_x --length_required 35 \
-                  --html {output.html} --json {output.json}
-        else
-            fastp -w {threads} -i {input.fq1} -o {output.r1} \
-                  --trim_poly_g --trim_poly_x --length_required 35 \
-                  --html {output.html} --json {output.json}
-            touch {output.r2}
-        fi
-        """
+    rule star_align_competitive:
+        input:
+            sa=f"{IDX_DIR}/SA",
+            r1=f"{OUTDIR}/trimmed/{{sample}}_R1.fq.gz",
+            r2=f"{OUTDIR}/trimmed/{{sample}}_R2.fq.gz",
+        output:
+            ebv_sam=f"{OUTDIR}/aligned/{{sample}}.ebv.sam",
+            sj=f"{OUTDIR}/aligned/{{sample}}.SJ.out.tab",
+            log_final=f"{OUTDIR}/aligned/{{sample}}.Log.final.out",
+        threads: int(config["threads"])
+        params:
+            idx=IDX_DIR,
+            layout=lambda wc: SAMPLES_DF.loc[wc.sample, "layout"],
+            prefix=lambda wc: f"{OUTDIR}/aligned/{wc.sample}.",
+        log:
+            f"{OUTDIR}/logs/star_{{sample}}.log",
+        shell:
+            """
+            set -euo pipefail
+            mkdir -p "{OUTDIR}/aligned" "$(dirname {log})"
+            if [ "{params.layout}" = "PAIRED" ]; then
+                READS="{input.r1} {input.r2}"
+            else
+                READS="{input.r1}"
+            fi
+            STAR --runThreadN {threads} --genomeDir "{params.idx}" \
+                 --readFilesIn $READS --readFilesCommand zcat \
+                 --twopassMode None --alignSJDBoverhangMin 3 --alignSJoverhangMin 8 \
+                 --outFilterMultimapNmax 20 --outFilterMismatchNoverReadLmax 0.06 \
+                 --outSAMtype SAM --outStd SAM \
+                 --outSAMattributes NH HI AS nM NM MD \
+                 --outFileNamePrefix "{params.prefix}" 2> "{log}" | \
+                 awk '$1 ~ /^@/ || $3 == "NC_007605.1"' > "{output.ebv_sam}"
+            """
 
+    rule build_vector_index:
+        input:
+            vec=config["vector_backbones_fasta"],
+            hv=config["host_virus_fasta"],
+        output:
+            fa=f"{OUTDIR}/ref/vec_plus_hcmv.fa",
+            bwt=f"{OUTDIR}/ref/vec_plus_hcmv.fa.bwt",
+        log:
+            f"{OUTDIR}/logs/build_vector_index.log",
+        shell:
+            """
+            set -euo pipefail
+            mkdir -p "{OUTDIR}/ref" "$(dirname {log})"
+            samtools faidx "{input.hv}" NC_006273.2 > "{OUTDIR}/ref/hcmv.fa"
+            cat "{input.vec}" "{OUTDIR}/ref/hcmv.fa" > "{output.fa}"
+            bwa index "{output.fa}" > "{log}" 2>&1
+            """
 
-rule star_align_competitive:
-    input:
-        sa=f"{IDX_DIR}/SA",
-        r1=f"{OUTDIR}/trimmed/{{sample}}_R1.fq.gz",
-        r2=f"{OUTDIR}/trimmed/{{sample}}_R2.fq.gz",
-    output:
-        ebv_sam=f"{OUTDIR}/aligned/{{sample}}.ebv.sam",
-        sj=f"{OUTDIR}/aligned/{{sample}}.SJ.out.tab",
-        log_final=f"{OUTDIR}/aligned/{{sample}}.Log.final.out",
-    threads: config["threads"]
-    params:
-        idx=IDX_DIR,
-        layout=lambda wc: SAMPLES_DF.loc[wc.sample, "layout"],
-        prefix=lambda wc: f"{OUTDIR}/aligned/{wc.sample}.",
-    shell:
-        """
-        mkdir -p {OUTDIR}/aligned
-        if [ "{params.layout}" = "PAIRED" ]; then
-            READS="{input.r1} {input.r2}"
-        else
-            READS="{input.r1}"
-        fi
-        STAR --runThreadN {threads} --genomeDir {params.idx} \
-             --readFilesIn $READS --readFilesCommand zcat \
-             --twopassMode None --alignSJDBoverhangMin 3 --alignSJoverhangMin 8 \
-             --outFilterMultimapNmax 20 --outFilterMismatchNoverReadLmax 0.06 \
-             --outSAMtype SAM --outStd SAM \
-             --outSAMattributes NH HI AS nM NM MD \
-             --outFileNamePrefix {params.prefix} | \
-             awk '$1 ~ /^@/ || $3 == "NC_007605.1"' > {output.ebv_sam}
-        """
-
-
-rule score_ebv_sample:
-    input:
-        sam=f"{OUTDIR}/aligned/{{sample}}.ebv.sam",
-        sj=f"{OUTDIR}/aligned/{{sample}}.SJ.out.tab",
-        log=f"{OUTDIR}/aligned/{{sample}}.Log.final.out",
-    output:
-        tsv=f"{OUTDIR}/scores/{{sample}}.ebv_score.tsv",
-    params:
-        layout=lambda wc: SAMPLES_DF.loc[wc.sample, "layout"],
-    shell:
-        """
-        mkdir -p {OUTDIR}/scores
-        python benchmark/06_score_nargab_benchmark.py \
-               {wildcards.sample} STAR_CuratedGTF {params.layout} 0 \
-               {input.sam} {input.sj} > {output.tsv}
-        """
-
-
-rule aggregate_cohort_report:
-    input:
-        scores=expand(f"{OUTDIR}/scores/{{sample}}.ebv_score.tsv", sample=SAMPLES),
-        logs=expand(f"{OUTDIR}/aligned/{{sample}}.Log.final.out", sample=SAMPLES),
-    output:
-        summary=f"{OUTDIR}/cohort_ebv_tier1_summary.tsv",
-    run:
-        import subprocess
-        hdr = subprocess.check_output(
-            ["python", "benchmark/06_score_nargab_benchmark.py", "--header"],
-            universal_newlines=True,
-        ).strip()
-        rows = [hdr + "\tuniq_mapped_reads\tuniq_mapped_pct\tqc_pass"]
-        for smp, sp, lp in zip(SAMPLES, input.scores, input.logs):
-            line = open(sp).read().strip()
-            ureads, upct = 0, 0.0
-            for l in open(lp):
-                if "Uniquely mapped reads number" in l:
-                    ureads = int(l.split("|")[1].strip())
-                elif "Uniquely mapped reads %" in l:
-                    upct = float(l.split("|")[1].strip().rstrip("%"))
-            qc = int(upct >= float(config["min_uniq_mapped_pct"]))
-            rows.append(f"{line}\t{ureads}\t{upct:.2f}\t{qc}")
-        with open(output.summary, "w") as outf:
-            outf.write("\n".join(rows) + "\n")
-
-
-rule build_vector_index:
-    input:
-        vec=config["vector_backbones_fasta"],
-        hv=config["host_virus_fasta"],
-    output:
-        fa=f"{OUTDIR}/ref/vec_plus_hcmv.fa",
-        bwt=f"{OUTDIR}/ref/vec_plus_hcmv.fa.bwt",
-    shell:
-        """
-        mkdir -p {OUTDIR}/ref
-        samtools faidx {input.hv} NC_006273.2 > {OUTDIR}/ref/hcmv.fa
-        cat {input.vec} {OUTDIR}/ref/hcmv.fa > {output.fa}
-        bwa index {output.fa}
-        """
-
-
-rule screen_plasmid_sample:
-    input:
-        bwt=f"{OUTDIR}/ref/vec_plus_hcmv.fa.bwt",
-        fa=f"{OUTDIR}/ref/vec_plus_hcmv.fa",
-        r1=f"{OUTDIR}/trimmed/{{sample}}_R1.fq.gz",
-        r2=f"{OUTDIR}/trimmed/{{sample}}_R2.fq.gz",
-    output:
-        tsv=f"{OUTDIR}/plasmid/{{sample}}.plasmid.tsv",
-    threads: min(8, int(config["threads"]))
-    params:
-        layout=lambda wc: SAMPLES_DF.loc[wc.sample, "layout"],
-        max_lines=int(config["plasmid_screen_pairs"]) * 4,
-    shell:
-        """
-        mkdir -p {OUTDIR}/plasmid
-        if [ "{params.layout}" = "PAIRED" ]; then
-            bwa mem -t {threads} {input.fa} <(zcat {input.r1} | head -n {params.max_lines}) <(zcat {input.r2} | head -n {params.max_lines}) 2>/dev/null
-        else
-            bwa mem -t {threads} {input.fa} <(zcat {input.r1} | head -n {params.max_lines}) 2>/dev/null
-        fi | python -c '
+    rule screen_plasmid_sample:
+        input:
+            bwt=f"{OUTDIR}/ref/vec_plus_hcmv.fa.bwt",
+            fa=f"{OUTDIR}/ref/vec_plus_hcmv.fa",
+            r1=f"{OUTDIR}/trimmed/{{sample}}_R1.fq.gz",
+            r2=f"{OUTDIR}/trimmed/{{sample}}_R2.fq.gz",
+        output:
+            tsv=f"{OUTDIR}/plasmid/{{sample}}.plasmid.tsv",
+        threads: min(8, int(config["threads"]))
+        params:
+            layout=lambda wc: SAMPLES_DF.loc[wc.sample, "layout"],
+            max_lines=int(config["plasmid_screen_pairs"]) * 4,
+        log:
+            f"{OUTDIR}/logs/plasmid_{{sample}}.log",
+        shell:
+            """
+            set -euo pipefail
+            mkdir -p "{OUTDIR}/plasmid" "$(dirname {log})"
+            if [ "{params.layout}" = "PAIRED" ]; then
+                bwa mem -t {threads} "{input.fa}" \
+                    <(zcat "{input.r1}" | head -n {params.max_lines}) \
+                    <(zcat "{input.r2}" | head -n {params.max_lines}) 2> "{log}"
+            else
+                bwa mem -t {threads} "{input.fa}" \
+                    <(zcat "{input.r1}" | head -n {params.max_lines}) 2> "{log}"
+            fi | python -c '
 import sys, collections
 c = collections.Counter()
 for l in sys.stdin:
@@ -216,17 +216,85 @@ for l in sys.stdin:
     elif "SV40" in rn: c["sv40"] += 1
 bb = c["puc19"] + c["pegfp_bb"] + c["sv40"]
 print("%s\t%d\t%d\t%d\t%d\t%d\t%d" % (sys.argv[1], c["miep"], c["ie_cds"], c["puc19"], c["pegfp_bb"], c["sv40"], bb))
-' {wildcards.sample} > {output.tsv}
-        """
+' "{wildcards.sample}" > "{output.tsv}"
+            """
+
+    rule aggregate_plasmid_screen:
+        input:
+            expand(f"{OUTDIR}/plasmid/{{sample}}.plasmid.tsv", sample=SAMPLES),
+        output:
+            f"{OUTDIR}/cohort_plasmid_screen.tsv",
+        shell:
+            """
+            set -euo pipefail
+            printf "sample\tHCMV_MIEP\tHCMV_IE1_IE2_CDS\tpUC19\tpEGFP_Backbone\tSV40\ttotal_nonCMV_backbone\n" > "{output}"
+            cat {input} >> "{output}"
+            """
 
 
-rule aggregate_plasmid_screen:
+def _score_inputs(wc):
+    if MODE == "demo":
+        return {
+            "sam": f"{DEMO_DIR}/{wc.sample}.ebv.sam",
+            "sj": f"{DEMO_DIR}/{wc.sample}.SJ.out.tab",
+            "log": f"{DEMO_DIR}/{wc.sample}.Log.final.out",
+        }
+    return {
+        "sam": f"{OUTDIR}/aligned/{wc.sample}.ebv.sam",
+        "sj": f"{OUTDIR}/aligned/{wc.sample}.SJ.out.tab",
+        "log": f"{OUTDIR}/aligned/{wc.sample}.Log.final.out",
+    }
+
+
+rule score_ebv_sample:
     input:
-        expand(f"{OUTDIR}/plasmid/{{sample}}.plasmid.tsv", sample=SAMPLES),
+        unpack(_score_inputs),
     output:
-        f"{OUTDIR}/cohort_plasmid_screen.tsv",
+        tsv=f"{OUTDIR}/scores/{{sample}}.ebv_score.tsv",
+    params:
+        layout=lambda wc: SAMPLES_DF.loc[wc.sample, "layout"],
+    log:
+        f"{OUTDIR}/logs/score_{{sample}}.log",
     shell:
         """
-        echo -e "sample\tHCMV_MIEP\tHCMV_IE1_IE2_CDS\tpUC19\tpEGFP_Backbone\tSV40\ttotal_nonCMV_backbone" > {output}
-        cat {input} >> {output}
+        set -euo pipefail
+        mkdir -p "{OUTDIR}/scores" "$(dirname {log})"
+        python benchmark/06_score_nargab_benchmark.py \
+               "{wildcards.sample}" STAR_CuratedGTF "{params.layout}" 0 \
+               "{input.sam}" "{input.sj}" > "{output.tsv}" 2> "{log}"
         """
+
+
+rule aggregate_cohort_report:
+    input:
+        scores=expand(f"{OUTDIR}/scores/{{sample}}.ebv_score.tsv", sample=SAMPLES),
+        logs=expand(
+            f"{DEMO_DIR}/{{sample}}.Log.final.out"
+            if MODE == "demo"
+            else f"{OUTDIR}/aligned/{{sample}}.Log.final.out",
+            sample=SAMPLES,
+        ),
+    output:
+        summary=f"{OUTDIR}/cohort_ebv_tier1_summary.tsv",
+    run:
+        hdr = subprocess.check_output(
+            ["python", "benchmark/06_score_nargab_benchmark.py", "--header"],
+            universal_newlines=True,
+        ).strip()
+        rows = [hdr + "\tuniq_mapped_reads\tuniq_mapped_pct\tqc_pass"]
+        min_pct = float(config["min_uniq_mapped_pct"])
+        for sp, lp in zip(input.scores, input.logs):
+            with open(sp, encoding="utf-8") as fh:
+                line = fh.read().strip()
+            ureads, upct = 0, 0.0
+            with open(lp, encoding="utf-8") as lfh:
+                for l in lfh:
+                    if "Uniquely mapped reads number" in l:
+                        ureads = int(l.split("|")[1].strip())
+                    elif "Uniquely mapped reads %" in l:
+                        upct = float(l.split("|")[1].strip().rstrip("%"))
+            qc = int(upct >= min_pct)
+            rows.append(f"{line}\t{ureads}\t{upct:.2f}\t{qc}")
+        os.makedirs(os.path.dirname(output.summary), exist_ok=True)
+        with open(output.summary, "w", encoding="utf-8") as outf:
+            outf.write("\n".join(rows) + "\n")

@@ -1,0 +1,8 @@
+# Self-contained reviewer / CI demo configuration (runs in <5 seconds; no GRCh38 download needed)
+# Usage:
+#   snakemake --snakefile workflow/Snakefile --configfile workflow/config_demo.yaml --cores 2
+mode: "demo"
+samples_tsv: "workflow/samples_demo.tsv"
+demo_input_dir: "tests/example_data"
+min_uniq_mapped_pct: 50.0
+outdir: "demo_results"

@@ -1,0 +1,31 @@
+cff-version: 1.2.0
+title: "ebv-splice-immune-rnaseq: Curated EBV spliceosome reference, competitive Snakemake workflow, and 514-library autoimmune RNA-seq benchmark"
+message: "If you use this spliceosome GTF, Snakemake workflow, or 514-library benchmark resource, please cite it using the metadata below."
+type: software
+version: "1.0.0"
+date-released: "2026-12-02"
+license: MIT
+repository-code: "https://github.com/drumair/ebv-splice-immune-rnaseq"
+url: "https://github.com/drumair/ebv-splice-immune-rnaseq"
+authors:
+  - family-names: Bargir
+    given-names: Umair Ahmed
+    email: drumairbargir@gmail.com
+    orcid: "https://orcid.org/0000-0001-6785-8042"
+    affiliation: "ICMR–National Institute of Immunohaematology (ICMR-NIIH), 13th Floor, New Multistoreyed Building, KEM Hospital Campus, Parel, Mumbai-400 012, India"
+  - family-names: Madkaikar
+    given-names: Manisha
+    email: madkaikarmanisha@gmail.com
+    orcid: "https://orcid.org/0000-0001-6380-3116"
+    affiliation: "ICMR–National Institute of Immunohaematology (ICMR-NIIH), 13th Floor, New Multistoreyed Building, KEM Hospital Campus, Parel, Mumbai-400 012, India"
+keywords:
+  - Epstein-Barr virus
+  - BART
+  - RPMS1
+  - A73
+  - autoimmune B cells
+  - RNA-seq benchmarking
+  - viral spliceosome
+  - spike-in titration
+  - plasmid contamination
+  - Snakemake
