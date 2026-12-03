@@ -7,6 +7,10 @@
 * **Corresponding Author:** \*Umair Ahmed Bargir (`drumairbargir@gmail.com`)
 * **License:** MIT (OSI-approved; see [`LICENSE`](LICENSE))
 * **Repository:** `https://github.com/drumair/ebv-splice-immune-rnaseq`
+* **Zenodo Archive DOI:** [`10.5281/zenodo.24771078`](https://doi.org/10.5281/zenodo.24771078)
+* **WorkflowHub DOI:** [`10.48546/workflowhub.workflow.2417.1`](https://doi.org/10.48546/workflowhub.workflow.2417.1)
+* **SciCrunch RRID:** `RRID:SCR_029373`
+* **ELIXIR bio.tools:** [`biotools:ebv-splice-immune-rnaseq`](https://bio.tools/ebv-splice-immune-rnaseq)
 
 ---
 

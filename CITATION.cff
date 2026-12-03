@@ -3,8 +3,22 @@ title: "ebv-splice-immune-rnaseq: Curated EBV spliceosome reference, competitive
 message: "If you use this spliceosome GTF, Snakemake workflow, or 514-library benchmark resource, please cite it using the metadata below."
 type: software
 version: "1.0.0"
-date-released: "2026-12-02"
+doi: "10.5281/zenodo.24771078"
+date-released: "2026-12-03"
 license: MIT
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.24771078"
+    description: "Zenodo software archive"
+  - type: doi
+    value: "10.48546/workflowhub.workflow.2417.1"
+    description: "WorkflowHub Snakemake workflow registry"
+  - type: other
+    value: "RRID:SCR_029373"
+    description: "SciCrunch Research Resource Identifier"
+  - type: url
+    value: "https://bio.tools/ebv-splice-immune-rnaseq"
+    description: "ELIXIR bio.tools registry"
 repository-code: "https://github.com/drumair/ebv-splice-immune-rnaseq"
 url: "https://github.com/drumair/ebv-splice-immune-rnaseq"
 authors:
