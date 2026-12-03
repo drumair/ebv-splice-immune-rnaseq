@@ -148,13 +148,12 @@ def test_workflow_and_metadata():
     sf = os.path.join(ROOT, "workflow", "Snakefile")
     cfg_demo = os.path.join(ROOT, "workflow", "config_demo.yaml")
     cff = os.path.join(ROOT, "CITATION.cff")
-    reg = os.path.join(ROOT, "docs", "REGISTRY_SUBMISSION_GUIDE.md")
-    for p in (sf, cfg_demo, cff, reg):
-        assert os.path.exists(p), f"Missing workflow/registry file: {p}"
+    for p in (sf, cfg_demo, cff):
+        assert os.path.exists(p), f"Missing workflow/metadata file: {p}"
     sf_txt = open(sf, encoding="utf-8").read()
     assert 'shell.executable("/bin/bash")' in sf_txt, "Snakefile missing Bash shell directive"
     assert 'MODE == "demo"' in sf_txt and 'MODE == "full"' in sf_txt, "Snakefile missing dual mode support"
-    print("[PASS] Snakemake workflow, demo config, CITATION.cff, and registry guide verified.")
+    print("[PASS] Snakemake workflow, demo config, and CITATION.cff verified.")
 
 
 if __name__ == "__main__":

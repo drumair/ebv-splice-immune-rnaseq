@@ -7,7 +7,6 @@
 * **Corresponding Author:** \*Umair Ahmed Bargir (`drumairbargir@gmail.com`)
 * **License:** MIT (OSI-approved; see [`LICENSE`](LICENSE))
 * **Repository:** `https://github.com/drumair/ebv-splice-immune-rnaseq`
-* **Registries:** SciCrunch RRID (`pending`), bio.tools (`pending`), WorkflowHub (`pending`), Zenodo DOI (`pending`) — see [`docs/REGISTRY_SUBMISSION_GUIDE.md`](docs/REGISTRY_SUBMISSION_GUIDE.md)
 
 ---
 
@@ -58,7 +57,7 @@ docker run --rm -v "$PWD":/work -w /work ebv-splice-immune-rnaseq:latest \
 - `workflow/` — Portable `Snakefile` (supporting `mode: full` and `mode: demo`), `config.yaml`, `config_demo.yaml`, `samples.tsv`, `samples_demo.tsv`
 - `tests/` — Automated test suite (`run_unit_test.py`) + standalone test input/output data (`tests/example_data/`)
 - `environment.yml`, `Dockerfile`, `.github/workflows/ci.yml` — Pinned Conda environment, Docker container, and automated GitHub Actions CI
-- `CITATION.cff`, `docs/REGISTRY_SUBMISSION_GUIDE.md` — Citation metadata and copy-paste registration guides for Zenodo, SciCrunch (RRID), bio.tools, and WorkflowHub
+- `CITATION.cff` — Machine-readable citation metadata (Zenodo & WorkflowHub compatible)
 - `pipeline/` & `benchmark/` — Full 514-library HPC scripts and Phase 4–6 benchmark suites
 - `results/` — Phase 4–6 TSV tables + `Supplementary_Tables_v5_Complete.xlsx` (S1–S14)
 - `figures/` — Standalone 300-DPI v5 Figures 1–4
